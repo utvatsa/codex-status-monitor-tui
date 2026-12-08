@@ -88,7 +88,7 @@ The top of every report is a strip of six tiles over your **live** chats (Codex 
 | TOKENS / TURN | average tokens per turn (input + cached + output), a sparkline per thread, turns and total |
 | RATE LIMIT | the busiest of the 5-hour and weekly windows, with a bar and the reset time |
 
-Under the tiles one line gives the **approval policy** (`untrusted`, `on-failure`, `on-request`, `never`), **model** and **surface**
+Under the tiles one line gives the **approval policy** (such as `untrusted`, `on-failure`, `on-request`, `never`, or `granular`), **model** and **surface**
 (terminal, desktop app, VS Code, JetBrains ...) mix of the live chats. The strip adapts to the terminal: six boxes on a wide one (about
 114 columns), 3 x 2 on a normal one, one-line chips (`▍CACHE 82% of input`) below that and on the minimal and compact views
 (`--level` under 45). `--no-color` gives the same layout without colour. With no live chat the tiles show a dash; the rate-limit tile still

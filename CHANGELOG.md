@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Handle structured approval policies in session logs, preventing terminal and web reports from crashing; structured policies are shown by their policy name.
+
 ## v0.2.0 (2026-10-30)
 - New Codex look in the terminal view and the plain-JS page, apart from the Claude edition: ink, orchid and coral palette (no cyan), heavy
   `┏━┓` frames with `▍CODEX ▸ title` headings, pill health badges and thin `━┄` gauges. 256 colours when the terminal has them, the 8 ANSI
