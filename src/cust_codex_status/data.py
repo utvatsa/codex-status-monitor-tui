@@ -222,6 +222,15 @@ def sum_tokens(usage, turns=0):
                 cache_write=u.get("cache_write_input_tokens", 0) or 0, reasoning=u.get("reasoning_output_tokens", 0) or 0, turns=turns)
 
 
+def approval_label(policy):
+    """Normalize string and externally tagged structured approval policies."""
+    if isinstance(policy, str):
+        return policy or None
+    if isinstance(policy, dict) and policy:
+        return ", ".join(sorted(str(key) for key in policy))
+    return None
+
+
 def scan(path):
     """Single pass over one rollout -> totals, last-turn context size, model, prompts, open-turn and pending-tool-call state."""
     r = dict(entry=None, cwd=None, model=None, ctx=0, first=None, last_prompt=None, effort=None, models={}, first_prompt=None, last_ts=None,
@@ -250,7 +259,7 @@ def scan(path):
                     r["model"] = p.get("model") or r["model"]
                     r["effort"] = p.get("effort") or r["effort"]
                     r["cwd"] = p.get("cwd") or r["cwd"]
-                    r["approval"] = p.get("approval_policy") or r["approval"]
+                    r["approval"] = approval_label(p.get("approval_policy")) or r["approval"]
                     if p.get("model"):
                         r["models"][p["model"]] = r["models"].get(p["model"], 0) + 1
                 continue

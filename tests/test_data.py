@@ -88,6 +88,12 @@ class SubagentPhaseTests(unittest.TestCase):
 
 
 class ScanTests(unittest.TestCase):
+    def test_structured_approval_policy(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl") as f:
+            f.write(json.dumps({"type": "turn_context", "payload": {"approval_policy": {"granular": {"sandbox_approval": False}}}}, separators=(",", ":")) + "\n")
+            f.flush()
+            self.assertEqual(data.scan(f.name)["approval"], "granular")
+
     def scan(self, **kw):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, f"rollout-2026-10-25T00-00-00-{SID}.jsonl")
