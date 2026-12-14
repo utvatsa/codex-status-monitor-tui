@@ -53,7 +53,7 @@ if [ -n "$web" ]; then
   else "$here/bin/cust-codex-status" --set-web "$web"; fi
 fi
 
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "note: ~/.local/bin is not on your PATH, so only $cust-codex-status and ~/.codex/bin/cust-codex-status will work";; esac
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "note: ~/.local/bin is not on your PATH, so only \$cust-codex-status and ~/.codex/bin/cust-codex-status will work";; esac
 if [ "$dry" = 1 ]; then echo "dry run: nothing changed"; exit 0; fi
 [ "$skipped" = 1 ] && { echo "finished with skipped items (see above)"; exit 1; }
 echo "installed: $("$here/bin/cust-codex-status" --version)"
