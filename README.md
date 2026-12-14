@@ -31,6 +31,8 @@ under [What differs from the Claude version](#what-differs-from-the-claude-versi
 macOS (uses `ps` and `pbcopy`), Python 3.9+ with the standard library only, and Codex (it reads `~/.codex`; `CODEX_HOME` is honoured when set).
 
 ## Install
+New to the terminal? Follow the step-by-step guide: [README-install.md](README-install.md).
+
 ```sh
 git clone https://github.com/utvatsa/codex-status-monitor-tui.git
 cd codex-status-monitor-tui
