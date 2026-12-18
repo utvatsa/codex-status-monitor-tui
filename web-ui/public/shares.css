@@ -1,0 +1,7 @@
+.usage-shares { color: inherit; margin-block: .75rem; padding: .8rem 1rem; border: 1px solid color-mix(in srgb,currentColor 23%,transparent); border-radius: .8rem; font-size: .86rem; overflow-wrap:anywhere }
+.usage-shares summary { cursor:pointer; font-weight:600 }
+.usage-shares section, .usage-shares p { margin-block:.8rem }
+.usage-shares button { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; width:100%; padding:.55rem 0; margin-top:.4rem; color:inherit; font:inherit; background:transparent; border:0; text-align:left; cursor:pointer }
+.usage-shares button:hover b { text-decoration:underline }
+.usage-shares button span { margin-inline-start:auto; font-variant-numeric:tabular-nums }
+.usage-pill,.usage-shares article { display:inline-block; border-radius:1rem; padding:.18rem .56rem; background:color-mix(in srgb,currentColor 9%,transparent); font-size:.75rem; margin:.15rem; white-space:normal; font-variant-numeric:tabular-nums }

@@ -307,7 +307,7 @@ class AccountTests(unittest.TestCase):
         self.assertIn("2026", limits[0]["resets_at"][:4] or "2026")
         self.assertLess(time.time() * 1000 - usage["fetchedAtMs"], 2 * 86400 * 1000 * 365)
 
-    def test_a_window_that_already_reset_reads_zero(self):
+    def test_expired_windows_are_unavailable(self):
         with tempfile.TemporaryDirectory() as d:
             helpers.make_home(d, sessions=1)
             p = os.path.join(d, ".codex", "sessions", "2026", "10", "25")
@@ -316,8 +316,8 @@ class AccountTests(unittest.TestCase):
             import re
             open(f, "w").write(re.sub(r'"resets_at":\d+', '"resets_at":1000', text))
             with mock.patch.object(data, "CODEX", f"{d}/.codex"), mock.patch.object(data, "_cli_version", return_value=None):
-                limits = data.account()[1]["utilization"]["limits"]
-        self.assertEqual([(l["percent"], l["reset_passed"]) for l in limits], [(0, True), (0, True)])
+                usage = data.account()[1]
+        self.assertEqual(usage, {})
 
     def test_missing_codex_home_gives_empty(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(data, "CODEX", d):

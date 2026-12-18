@@ -1,3 +1,4 @@
+import { Pills } from "../UsageShares";
 // The chat list. One container holds every row, and a single "lens" element glides to whichever row is highlighted
 // (measured from the DOM, moved with a CSS transform, so it springs from row to row instead of jumping).
 import { useLayoutEffect, useRef, useState } from "react";
@@ -39,6 +40,7 @@ function Row({ x, n, f, open, onPick, onToggle, subOpen, onSub }: RowProps) {
           <div className="row-title"><Orb health={x.health} live={x.active} />
             <span style={{ marginLeft: 8 }}>{x.name || x.label}</span>{x.title && x.title !== (x.name || x.label) && <em> · {x.title}</em>}
           </div>
+          <Pills x={x} />
           <div className="ident">
             <span className="chip" data-tone="accent" title={`Where it runs: ${x.running_in}`}><I name={x.source === "terminal" || /CLI/.test(x.running_in) ? "terminal" : "chat"} size={12} />{x.running_in}</span>
             <span className="chip" data-tone="violet" title="Model"><I name="cpu" size={12} />{modelLabel(x.model)}</span>

@@ -45,6 +45,7 @@ export interface CodexMetrics {
 }
 
 export interface Session {
+  pills?: string[];
   sid: string;
   active: boolean;
   name: string | null;
@@ -108,7 +109,10 @@ export interface Snapshot {
   clock: string;
   source: "tui" | "headless";
   account: { email: string | null; plan: string | null; tier: string | null; fields: [string, string][] };
-  usage: { limits: Limit[]; pools: string[]; cached_ago: string | null; stale: boolean };
+  usage: { local?: { coverage: string; skipped: number; windows: {
+    label: string; total: number; resets_at: number;
+    chats: { session_id: string; name: string; pill: string; detail: string }[];
+  }[] }; limits: Limit[]; pools: string[]; cached_ago: string | null; stale: boolean };
   warnings: string[];
   system: SystemAlert[];
   totals: { metrics: CodexMetrics; live: number; mem_mb: number; live_cost: number; live_tokens: number; archived: number; arc_cost: number; arc_tokens: number; health: Record<Health, number> };

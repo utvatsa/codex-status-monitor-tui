@@ -1,3 +1,4 @@
+import { UsageShares } from "./UsageShares";
 // The page. Data comes from useSnapshot (the server's live stream); everything the user changes lives in one
 // reducer (state/ui.ts). This component only derives what to show from the two and wires keys and clicks to actions.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -206,6 +207,11 @@ export default function App() {
           </div>
         )}
 
+        <UsageShares reveal={() => { if (!f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false }); }} snapshot={snapshot} jump={x => {
+          setMainView("chats");
+          if (!x.active && !f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false });
+          showChat(x.sid);
+        }} />
         <div className={s.toolbarWrap}>
           <Toolbar ref={search} level={f.level} flags={f} query={ui.query}
             onLevel={(i) => dispatch({ type: "setLevel", level: LEVEL_REPS[i] })}

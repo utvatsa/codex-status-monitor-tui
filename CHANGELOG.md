@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Show observed token shares and per-chat window pills in terminal, JSON and all three web views. Open a chat by session ID from the breakdown, including archived chats.
+- Resolve recorded IntelliJ titles by unique ACP identity. Omit expired limit readings until a fresh observation arrives.
 - Handle structured approval policies in session logs, preventing terminal and web reports from crashing; structured policies are shown by their policy name.
 
 ## v0.2.0 (2026-10-30)

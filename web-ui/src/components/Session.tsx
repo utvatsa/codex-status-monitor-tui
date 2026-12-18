@@ -1,3 +1,4 @@
+import { Pills } from "../UsageShares";
 // One chat, three ways: a card (lean / standard / full views), a dense row (compact views and archived chats),
 // and the full details (the side panel on wide screens, or under the selected row on narrow ones).
 import { createContext, useContext, useId, useMemo, useState, type ReactNode } from "react";
@@ -235,6 +236,7 @@ export function SessionCard({ session: x, n, flags: f, highlighted, selected, in
         <span className={s.where}><Icon name={x.running_in.startsWith("terminal") ? "terminal" : "plug"} size={13} />{x.running_in}</span>
       </header>
       <div className={s.cardBody}>
+        <div><Pills x={x} /></div>
         <div className={s.line}>
           <State x={x} />
           <span className={s.model}>{x.model}</span>
@@ -279,6 +281,7 @@ export function SessionRow({ session: x, n, flags: f, highlighted, selected, exp
           aria-label={open ? "Collapse" : "Expand"} title={open ? "Collapse" : "Expand"}
           onClick={(e) => { e.stopPropagation(); onToggle(x.sid); }} />
       </div>
+      <Pills x={x} />
       {open ? <div className={s.rowDetails} onClick={(e) => e.stopPropagation()}><SessionDetails x={x} allSubagents={f.allSubagents} /></div> : (
         !x.active && f.arcPrompt && <p className={s.rowSub}><span className={s.k}>latest</span> {x.latest_prompt || "–"}</p>
       )}

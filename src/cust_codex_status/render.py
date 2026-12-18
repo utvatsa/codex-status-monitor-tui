@@ -190,6 +190,17 @@ def render_ui(rows, acct, usage, args, hidden=0, items=None):
     else:
         ul.append("no usage data yet; limits are read from the latest Codex turn")
     if not args.minimal:
+        local = usage.get("local") or {}
+        if local:
+            import textwrap
+            ul.extend(textwrap.wrap(local["coverage"], inner))
+            if not local["windows"]:
+                ul.append("Window tokens unavailable")
+            for window in local["windows"]:
+                ul.append(f"{window['label']} · {window['total']:,} observed" + (" · stale" if window["stale"] else ""))
+                for chat in window["chats"]:
+                    ul.append(clip(f"{chat['share_pct']:.1f}% · {chat['total_tokens']:,} · {chat['session_id']} · {chat['name']}", inner))
+                    ul.extend(wrap_parts(chat["detail"], inner))
         out += panel("CODEX ▸ usage limits", "", ul, W)
 
     warn = warnings_for(rows, limits)
@@ -218,6 +229,7 @@ def render_ui(rows, acct, usage, args, hidden=0, items=None):
         else:
             b = badge_big(hl)
             lines = [f"{b[0]}  {state}", f"{b[1]}  {reason}", f"{b[2]}  " + C.t("dim", stats)]
+        lines.extend(clip("[" + pill + "]", inner) for pill in r.get("pills", []))
         if not args.lean:
             lines.append(C.t("dim", "folder ") + home_rel(r["cwd"] or "-"))
             lines.append(C.t("dim", "id     ") + r["session_id"] + (C.t("dim", f"   pid {r['pid']}") if r["pid"] else ""))
@@ -259,6 +271,7 @@ def render_ui(rows, acct, usage, args, hidden=0, items=None):
                     tail = f"{pad(running_in(r)[:14], 14)} " + tail
                 room = min(24, max(8, inner - vlen(head) - vlen(tail) - 1))
                 ln.append(f"{head}{pad(clip(r['name'] or r['title'], room), room)} {tail}")
+                ln.extend(clip("    [" + pill + "]", inner) for pill in r.get("pills", []))
                 if r["session_id"] == expand:
                     ln += detail_lines(r, inner - 4, "    ")
             out += panel("CODEX ▸ live threads", "minimal" if args.minimal else "compact", ln, W)
@@ -289,6 +302,7 @@ def render_ui(rows, acct, usage, args, hidden=0, items=None):
                 ln.append(f"{head}{pad(clip(r['title'], room), room)} {tail}")
                 if arc_prompt and r["session_id"] != expand:
                     ln.append("     " + C.t("dim", "latest ") + clip(r["latest_prompt"], inner - 12))
+                ln.extend(clip("    [" + pill + "]", inner) for pill in r.get("pills", []))
                 if r["session_id"] == expand:
                     ln += detail_lines(r, inner - 4)
                 else:

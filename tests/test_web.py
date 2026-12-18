@@ -286,7 +286,8 @@ class IdleStopTests(unittest.TestCase):
 
 
 class FetchTests(unittest.TestCase):
-    def test_with_arc_reads_archived_without_changing_the_view(self):
+    @mock.patch("cust_codex_status.data.ps_table", return_value={})
+    def test_with_arc_reads_archived_without_changing_the_view(self, _processes):
         with tempfile.TemporaryDirectory() as tmp:
             helpers.make_home(tmp, sessions=2)
             with mock.patch("cust_codex_status.data.CODEX", os.path.join(tmp, ".codex")), \

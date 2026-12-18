@@ -532,7 +532,7 @@ def collect(days=7, project=None, show_live=True, show_arc=False, limit=None):
     names = session_index()
     archived = {i for i, t in db.items() if t.get("archived")}
     files, metas, spawned = {}, {}, {}
-    allfiles = rollout_files()
+    allfiles = list({sid_of(p): (p, t, a) for p, t, a in sorted(rollout_files(), key=lambda x: (x[1], x[0]))}.values())
     for path, mtime, arc in allfiles:
         sid = sid_of(path)
         files[sid] = (path, mtime)
@@ -660,11 +660,17 @@ def latest_limits(max_files=12):
         w = rl.get(key)
         if not isinstance(w, dict):
             continue
-        mins, reset, raw = w.get("window_minutes"), w.get("resets_at"), w.get("used_percent") or 0
-        passed = bool(reset) and reset < time.time()
+        mins, reset, raw = w.get("window_minutes"), w.get("resets_at"), w.get("used_percent")
+        if type(raw) not in (int, float) or not 0 <= raw <= 100 or type(mins) is not int or mins <= 0:
+            continue
+        if type(reset) is not int or not 0 < reset < 253402300800:
+            continue
+        if reset <= time.time():
+            continue
         label = window_label(mins)
         limits.append(dict(kind="session" if mins == 300 else "weekly_all" if mins == 10080 else f"window_{mins}", label=label,
-                           percent=0 if passed else round(raw), is_active=False, window_minutes=mins, reset_passed=passed,
+                           percent=round(raw), is_active=False, window_minutes=mins, reset_passed=False,
+                           slot=key, limit_id=rl.get("limit_id"),
                            resets_at=dt.datetime.fromtimestamp(reset, dt.timezone.utc).isoformat() if reset else None,
                            scope={"model": {"display_name": scope}} if scope else None))
     if limits:
@@ -675,7 +681,8 @@ def latest_limits(max_files=12):
 def account():
     """-> (account dict, usage dict). usage mirrors the shape the renderer and the web view read: {"utilization": {"limits": [...]}, "fetchedAtMs": ms}."""
     try:
-        auth = _load(f"{CODEX}/auth.json")
+        from .contributions import metadata
+        auth = json.loads(metadata(f"{CODEX}/auth.json", 1048576))
     except (OSError, ValueError):
         auth = {}
     auth = auth if isinstance(auth, dict) else {}

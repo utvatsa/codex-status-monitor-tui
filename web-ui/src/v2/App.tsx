@@ -1,3 +1,4 @@
+import { UsageShares } from "../UsageShares";
 // The second design's page. Same data (useSnapshot), same state machine (uiReducer) and same keys as the first design;
 // only the presentation differs. This component derives what to show and wires keys, palette commands and clicks to actions.
 import { flushSync } from "react-dom";
@@ -172,6 +173,12 @@ function Page() {
               : "Connection lost, reconnecting…"}
           </div>
         )}
+        <UsageShares reveal={() => setArcOn(true)} snapshot={snapshot} jump={x => {
+          setMainView("chats");
+          dispatch({ type: "setQuery", query: "" });
+          if (!x.active) setArcOn(true);
+          dispatch({ type: "pick", id: x.sid });
+        }} />
         <Hero snapshot={snapshot} liveChats={live} series={series} showAccount={ui.showAccount} onAccount={() => dispatch({ type: "toggle", key: "showAccount" })} minimal={f.minimal}
           query={ui.query} onFilter={(query) => dispatch({ type: "setQuery", query })}
           onPick={(id) => dispatch({ type: "pick", id })} onArchived={(id) => { setArcOn(true); dispatch({ type: "pick", id }); }} onAgents={() => setMainView("agents")} />

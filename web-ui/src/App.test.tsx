@@ -627,3 +627,38 @@ describe("agents view", () => {
     expect(screen.getByLabelText("Details of demo-chat")).toBeInTheDocument();
   });
 });
+
+it("opens a hidden ended chat by id and explains a missing row", async () => {
+  const data = snapshot();
+  const pill = "weekly · 500 tokens · 50%";
+  data.sessions[2]!.pills = [pill];
+  data.usage.local = { coverage: "Local only", skipped: 0, windows: [{
+    label: "weekly", total: 1000, resets_at: 2000000000,
+    chats: ["33333333-cccc", "missing"].map(session_id => ({ session_id, name: "Same", detail: "cached 1", pill }))
+  }] };
+  const user = renderWith(data);
+  await user.click(screen.getByText(/By chat · observed/));
+  await user.click(screen.getByRole("button", { name: /Same.*missing/ }));
+  expect(screen.getByText(/Outside loaded chats/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /Same.*33333333/ }));
+  const card = document.querySelector('[data-sid="33333333-cccc"]')!;
+  expect(card).toHaveTextContent(pill);
+});
+
+it("waits for archived data and clears the active search before selecting the exact id", async () => {
+  const data = snapshot();
+  const ended = data.sessions.pop()!;
+  data.view.has_arc = false;
+  data.usage.local = { coverage: "Local", skipped: 0, windows: [{
+    label: "primary", total: 19, resets_at: 2000000000,
+    chats: [{session_id: ended.sid, name: "Hidden contribution", detail: "in 10", pill: "19 tokens"}]
+  }] };
+  const user = renderWith(data);
+  const input = document.querySelector<HTMLInputElement>('input[type="search"],input[placeholder]')!;
+  await user.type(input, "nothingmatches");
+  await user.click(screen.getByText(/By chat · observed/));
+  await user.click(screen.getByRole("button", { name: /Hidden contribution/ }));
+  act(() => FakeEventSource.last().push(snapshot({usage:data.usage})));
+  expect(input).toHaveValue("");
+  expect(document.querySelector('[data-sid="33333333-cccc"]')).toHaveAttribute("aria-current", "true");
+});
