@@ -220,7 +220,7 @@
 }
 
 /* Ink & Paper: monochrome print, one fuchsia highlight */
-:root[data-theme="ink"] {
+:root[data-theme="paper-ink"], :root[data-theme="ink"] {
   --bg: #f3f1ec;
   --surface: #ffffff;
   --surface-2: #e9e6df;

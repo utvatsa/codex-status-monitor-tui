@@ -30,3 +30,10 @@
 .cmp-note b { color: #f5eefc; font-weight: 600; }
 .cmp-key { font: 11px ui-monospace, "SF Mono", Menlo, monospace; padding: 1px 6px; border: 1px solid #43345f; border-radius: 2px; color: #f5eefc; }
 @media (max-width: 760px) { .cmp-note, .cmp-label { display: none; } .cmp { justify-content: center; } }
+
+.cmp { flex-wrap:wrap; gap:8px 12px; }
+.monitor-release {display:flex; flex-wrap:wrap; gap:6px; align-items:center; font:inherit; max-width:100%}
+.monitor-release select,.monitor-release button {font:inherit;color:inherit;background:inherit; border:1px solid currentColor; padding:5px 7px; border-radius:5px;cursor:pointer}
+.monitor-release select {background: #151120; color:#eee9f5; color-scheme:dark}
+.monitor-release button:disabled {opacity:.55; cursor:default}
+[data-theme="paper-ink"] .monitor-release select {background:#fffefa; color:#214c44; color-scheme:light}

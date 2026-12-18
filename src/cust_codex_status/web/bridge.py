@@ -99,6 +99,18 @@ def snapshot(data, opts, source="tui", with_arc=False):
     toks = lambda rs: sum(_total(r["tokens"]) for r in rs)
     u = usage.get("utilization") or {}
     sessions = [_session(r) for r in rows]
+    by_id = {s["sid"]: s for s in sessions}
+    windows = (usage.get("local") or {}).get("windows", [])
+    for w in sorted(windows, key=lambda w: -w["last_seen"]):
+        label = w["period"].capitalize()
+        if sum(item["period"] == w["period"] for item in windows) > 1:
+            label += " · " + time.strftime("%d %b %H:%M:%S", time.localtime(w["resets_at"]))
+        for c in w["chats"]:
+            session = by_id.get(c["session_id"])
+            if session:
+                session.setdefault("windowShares", []).append(dict(
+                    key=w["label"], label=label, end=w["resets_at"], stale=w["stale"],
+                    tokens=c["total_tokens"], percent=c["share_pct"]))
     return dict(
         generated=time.time(), clock=time.strftime("%a %d %b %Y %H:%M:%S"), source=source,
         account=dict(email=acct.get("email"), plan=acct.get("plan"), tier=acct.get("tier"),

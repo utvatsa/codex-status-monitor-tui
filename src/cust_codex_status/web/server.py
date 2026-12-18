@@ -96,6 +96,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/favicon.ico":
             with open(os.path.join(STATIC, "favicon.svg"), "rb") as f:
                 return self._send(200, f.read(), FILES["favicon.svg"])
+        if path == "/api/releases":
+            from .. import RELEASE_DATE, releases, __version__
+            current = "v" + __version__
+            dates = {tag: pair[1] for tag, pair in releases.RELEASES.items()}
+            return self._send(200, json.dumps(dict(current=current, date=RELEASE_DATE,
+                                                   versions=dates)).encode(), "application/json")
         if path == "/api/state":
             _, body = hub.latest()
             return self._send(200, body, "application/json") if body else self._send(503, b'{"error":"no data yet"}', "application/json")
@@ -107,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok() or not self._origin_ok():
             return self._send(403, b"forbidden")
         route = self.path.split("?", 1)[0]
-        if route not in ("/api/refresh", "/api/config"):
+        if route not in ("/api/refresh", "/api/config", "/api/releases"):
             return self._send(404, b"not found")
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         try:
@@ -116,6 +122,9 @@ class Handler(BaseHTTPRequestHandler):
             ask = {}
         if not isinstance(ask, dict):
             ask = {}
+        if route == "/api/releases":
+            from ..releases import handle
+            return handle(self, ask)
         if route == "/api/config":
             return self._config(ask)
         self.server.hub.request_refresh(archived=bool(ask.get("archived")))

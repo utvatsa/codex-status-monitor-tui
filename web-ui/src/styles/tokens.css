@@ -277,7 +277,7 @@
 }
 
 /* Light · Ink & Paper: monochrome print, black rules, one fuchsia highlight */
-:root[data-theme="ink"] {
+:root[data-theme="paper-ink"], :root[data-theme="ink"] {
   --bg: #f3f1ec;
   --bg-elev: #ffffff;
   --bg-sunken: #e9e6df;

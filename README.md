@@ -303,3 +303,9 @@ Layout:
 
 ## License
 MIT, see [LICENSE](LICENSE).
+
+## Compare monitor releases
+
+Open a previous release in a separate tab from the web version picker. The header shows the version and release date. Review ranked chat shares below the summary tiles and on each chat card. Percentages measure observed tokens within a window, not quota debits. Paper & Ink is the new default for fresh web preferences.
+
+Use a full Git clone with local release tags. ZIP installations can run the current version only. For a foreground comparison, run `cust-codex-status --release v0.3.0 --web --no-tui --port 0`. The launcher checks each supported tag against its pinned commit and runs a temporary copy without switching branches. Older versions read your local monitor data using their original behavior.

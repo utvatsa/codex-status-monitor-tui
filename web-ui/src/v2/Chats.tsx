@@ -58,7 +58,7 @@ function Row({ x, n, f, open, onPick, onToggle, subOpen, onSub }: RowProps) {
           </div>
         </div>
         <div className="ctx" title={`last turn's input (cached included): ${x.ctx} of a ${x.window} window · alerts at ${x.ctx_amber} / ${x.ctx_red}`}>
-          <div className="ctx-top"><b className="tnum">{x.ctx_pct}%{x.maybe_1m ? "~" : ""}</b><span className="tnum">{x.ctx} / {x.window}</span></div>
+          <div className="ctx-top"><b className="tnum">Context {x.ctx_pct}%{x.maybe_1m ? "~" : ""}</b><span className="tnum">{x.ctx} / {x.window}</span></div>
           <div className="ctx-bar" data-t={t} role="meter" aria-label="context window" aria-valuenow={x.ctx_pct} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ "--p": Math.min(100, x.ctx_pct) } as React.CSSProperties} />
             {marks.map((m, i) => <u key={i} data-k={i ? "red" : "amber"} title={`${i ? "red" : "amber"} from ${m}%`} style={{ left: `${m}%` }} />)}
