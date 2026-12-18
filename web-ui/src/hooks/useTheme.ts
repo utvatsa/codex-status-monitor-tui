@@ -8,7 +8,8 @@ export const THEMES = [
   { id: "light", label: "Cream", hint: "warm paper, plum ink", swatch: ["#faf5ee", "#a21caf", "#d9481f"] },
   { id: "sunset", label: "Sunset", hint: "plum night, coral glow", swatch: ["#1a0c18", "#ff7a59", "#ffb36b"] },
   { id: "phosphor", label: "Phosphor", hint: "green on black, amber keys", swatch: ["#050905", "#5cff7a", "#ffc83d"] },
-  { id: "ink", label: "Ink & Paper", hint: "monochrome print, high contrast", swatch: ["#f3f1ec", "#0b0b0b", "#a21caf"] },
+  { id: "paper-ink", label: "Paper & Ink", hint: "flat ivory, charcoal and teal", swatch: ["#f6f5ef", "#242c2a", "#16675c"] },
+  { id: "ink", label: "Monochrome", hint: "monochrome print, high contrast", swatch: ["#f3f1ec", "#0b0b0b", "#a21caf"] },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -31,7 +32,7 @@ export function nextTheme(t: ThemeId): ThemeId {
 
 export function useTheme(initial?: string | null): [ThemeId, (t: ThemeId) => void] {
   const [theme, setTheme] = useState<ThemeId>(() => {
-    return themeFrom(initial) ?? themeFrom(storage.get("theme")) ?? "dark";      // a fresh browser starts on Orchid
+    return themeFrom(initial) ?? themeFrom(storage.get("theme")) ?? "paper-ink";
   });
 
   useEffect(() => {

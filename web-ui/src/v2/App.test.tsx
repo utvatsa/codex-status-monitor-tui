@@ -87,7 +87,7 @@ describe("Aurora design", () => {
     expect(screen.queryByRole("group", { name: "Colour mode" })).not.toBeInTheDocument();     // no separate light/dark/auto strip
     await user.click(screen.getByRole("button", { name: "Switch theme" }));
     expect(screen.getByText("Switch theme", { selector: ".pop-h" })).toBeInTheDocument();
-    expect(screen.getAllByRole("menuitemradio")).toHaveLength(6);
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(7);
     await user.click(screen.getByRole("menuitemradio", { name: /^Orchid/ }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     await user.keyboard("m");

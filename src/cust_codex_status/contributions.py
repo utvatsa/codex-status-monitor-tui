@@ -199,7 +199,7 @@ def annotate(rows, usage, now=None, project=None):
             c["detail"] = (c["surface"] or "source unknown") + " · " + detail + " · " + (", ".join(c["models"]) or "model unknown")
             c["pill"] = f"{label} · {c['total_tokens']:,} tokens · {c['share_pct']:.1f}%" + (" · stale" if stale else "")
             badges[c["session_id"]].append(c["pill"])
-        windows.append(dict(label=label, limit_id=pool, slot=slot, window_minutes=minutes, resets_at=end,
+        windows.append(dict(label=label, period=data.window_label(minutes), limit_id=pool, slot=slot, window_minutes=minutes, resets_at=end,
                             start=end-minutes*60, last_seen=latest, stale=stale, total=total, chats=chats))
     for row in rows:
         sid = row["session_id"]

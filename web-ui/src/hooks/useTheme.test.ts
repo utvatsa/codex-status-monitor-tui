@@ -5,9 +5,9 @@ import { THEMES, themeFrom, useTheme } from "./useTheme";
 describe("themes", () => {
   beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute("data-theme"); });
 
-  it("offers six themes with distinct swatches and no cyan or slate-blue ones", () => {
-    expect(THEMES.map((t) => t.id)).toEqual(["auto", "dark", "light", "sunset", "phosphor", "ink"]);
-    expect(new Set(THEMES.map((t) => t.swatch.join())).size).toBe(6);
+  it("offers seven themes with distinct swatches and no cyan or slate-blue ones", () => {
+    expect(THEMES.map((t) => t.id)).toEqual(["auto", "dark", "light", "sunset", "phosphor", "paper-ink", "ink"]);
+    expect(new Set(THEMES.map((t) => t.swatch.join())).size).toBe(7);
   });
 
   it("maps the retired ids to their nearest new theme", () => {
@@ -19,8 +19,8 @@ describe("themes", () => {
     expect(themeFrom(null)).toBeNull();
   });
 
-  it("starts on Orchid, takes a saved or old id, and the address wins", () => {
-    expect(renderHook(() => useTheme()).result.current[0]).toBe("dark");
+  it("starts on Paper & Ink, takes a saved or old id, and the address wins", () => {
+    expect(renderHook(() => useTheme()).result.current[0]).toBe("paper-ink");
     localStorage.setItem("cust-codex-status.theme", "dracula");
     expect(renderHook(() => useTheme()).result.current[0]).toBe("sunset");
     expect(renderHook(() => useTheme("ink")).result.current[0]).toBe("ink");

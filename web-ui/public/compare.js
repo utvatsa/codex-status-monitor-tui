@@ -94,3 +94,57 @@
     location.href = VERSIONS[(i + 1) % VERSIONS.length].path + carry();      // Shift+V: next version, wrapping around
   });
 })();
+
+// Release selection is separate from the layout tabs. Keep this dashboard alive.
+(function () {
+  async function mountReleases() {
+    const bar = document.querySelector(".cmp");
+    if (!bar) return;
+    let info;
+    try {
+      const response = await fetch("/api/releases");
+      if (!response.ok) return;
+      info = await response.json();
+    } catch { return; }
+    bar.querySelector(".cmp-label").textContent = "LAYOUT";
+    const box = document.createElement("div");
+    box.className = "monitor-release";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Monitor release");
+    const stamp = document.createElement("strong");
+    stamp.textContent = info.current + " · " + info.date;
+    stamp.title = "Monitor version and release date";
+    select.add(new Option("Run release…", ""));
+    for (const [tag, date] of Object.entries(info.versions)) select.add(new Option(tag + " · " + date, tag));
+    const open = document.createElement("button");
+    open.type = "button";
+    open.disabled = true;
+    open.textContent = "Open ↗";
+    open.title = "Run this release in a separate tab using local session data";
+    const status = document.createElement("span");
+    status.setAttribute("role", "status");
+    select.onchange = () => { open.disabled = !select.value; status.textContent = ""; };
+    open.onclick = async () => {
+      const tab = window.open("about:blank", "_blank");
+      if (!tab) { status.textContent = "Allow pop-ups to compare releases."; return; }
+      tab.opener = null;
+      open.disabled = select.disabled = true;
+      status.textContent = "Opening…";
+      try {
+        const res = await fetch("/api/releases", {method:"POST", headers:{"Content-Type":"application/json","X-Monitor-Release":"1"},body:JSON.stringify({version:select.value})});
+        const result = await res.json();
+        if (!res.ok || !/^http:\/\/127\.0\.0\.1:\d+$/.test(result.url)) throw new Error();
+        const dest = new URL(location.pathname, result.url);
+        const theme = document.documentElement.dataset.theme;
+        if (theme) dest.searchParams.set("theme", theme === "paper-ink" ? "ink" : theme);
+        tab.location.replace(dest.href);
+        select.value = "";
+        status.textContent = "";
+      } catch { tab.close(); status.textContent = "Unavailable · check local release tags"; }
+      finally { select.disabled = false; open.disabled = !select.value; }
+    };
+    box.append(stamp, select, open, status);
+    bar.prepend(box);
+  }
+  if (document.body) mountReleases(); else document.addEventListener("DOMContentLoaded", mountReleases);
+})();

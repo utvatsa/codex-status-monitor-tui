@@ -196,6 +196,11 @@ export default function App() {
       <main className={s.main}>
         <AccountLine snapshot={snapshot} showAccount={ui.showAccount} onToggle={() => dispatch({ type: "toggle", key: "showAccount" })} />
         <KpiTiles snapshot={snapshot} onOpenAgents={() => setMainView("agents")} />
+        <UsageShares reveal={() => { if (!f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false }); }} snapshot={snapshot} jump={x => {
+          setMainView("chats");
+          if (!x.active && !f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false });
+          showChat(x.sid);
+        }} />
         <SurfaceRow snapshot={snapshot} />
 
         {!f.minimal && <MachineBand system={snapshot.system ?? []} onPick={showChat} onShowEnded={showEnded} />}
@@ -207,11 +212,7 @@ export default function App() {
           </div>
         )}
 
-        <UsageShares reveal={() => { if (!f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false }); }} snapshot={snapshot} jump={x => {
-          setMainView("chats");
-          if (!x.active && !f.showArc) dispatch({ type: "toggleFlag", flag: "showArc", current: false });
-          showChat(x.sid);
-        }} />
+
         <div className={s.toolbarWrap}>
           <Toolbar ref={search} level={f.level} flags={f} query={ui.query}
             onLevel={(i) => dispatch({ type: "setLevel", level: LEVEL_REPS[i] })}

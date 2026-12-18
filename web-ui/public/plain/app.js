@@ -11,8 +11,8 @@ const VIEWS = ["minimal", "compact", "lean", "standard", "full"];
 const LEVEL_REPS = [10, 30, 60, 75, 95];
 const STORE = "cust-codex-status.web";
 const fmtTok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n || 0)));
-// The same theme ids as the React pages. A fresh browser starts on Orchid ("dark"); "auto" follows the system (Orchid or Cream).
-const THEMES = [["auto", "Auto (system)"], ["dark", "Orchid"], ["light", "Cream"], ["sunset", "Sunset"], ["phosphor", "Phosphor"], ["ink", "Ink & Paper"]];
+// The same theme ids as the React pages. A fresh browser starts on Paper & Ink; "auto" follows the system (Orchid or Cream).
+const THEMES = [["auto", "Auto (system)"], ["dark", "Orchid"], ["light", "Cream"], ["sunset", "Sunset"], ["phosphor", "Phosphor"], ["paper-ink", "Paper & Ink"], ["ink", "Monochrome"]];
 const RETIRED_THEMES = { paper: "light", nord: "dark", dracula: "sunset" };      // ids from earlier palettes, still in saved settings or bookmarks
 const themeFrom = (v) => (THEMES.some(([k]) => k === v) ? v : Object.hasOwn(RETIRED_THEMES, v) ? RETIRED_THEMES[v] : null);
 const nextTheme = (t) => THEMES[(THEMES.findIndex(([k]) => k === t) + 1) % THEMES.length][0];
@@ -412,28 +412,44 @@ function Details({ s, onCopied, prompts = true }) {
   </div>`;
 }
 
+const shareTime = n => new Date(n*1000).toLocaleString();
+const sharePct = n => n > 0 && n < .1 ? "<0.1%" : n.toFixed(1)+"%";
 function Pills({ s }) {
-  return s.pills?.map(p => html`<small class="usage-pill">${p}</small>`);
+  if (!s.windowShares?.length) return s.pills?.map(p => html`<small class="usage-pill">${p}</small>`);
+  return html`<div class="window-meters" aria-label="This chat’s share of observed tokens">
+    ${s.windowShares.map(m => html`<div class="window-meter" title=${m.key+" · resets "+shareTime(m.end)}>
+      <span>${m.label} share${m.stale ? " · stale" : ""}</span>
+      <progress aria-label="Observed share" max="100" value=${m.percent}></progress>
+      <b>${sharePct(m.percent)}</b><small>${m.tokens.toLocaleString()} tokens</small></div>`)}
+  </div>`;
 }
-
 function Shares({ local, jump, sessions }) {
   const [missing, fallback] = useState("");
+  const [choice, choose] = useState("");
+  const [expanded, expand] = useState(false);
   if (!local) return null;
-  return html`<details class="usage-shares"><summary>By chat · observed tokens</summary>
-    <p>${local.coverage} Skipped sources: ${local.skipped}</p>
-    ${!local.windows.length && "Window tokens unavailable"}
-    ${local.windows.map(w => html`<section><strong>${w.label} · ${w.total} tokens · resets ${new Date(w.resets_at * 1000).toLocaleString()}</strong>
-      ${w.chats.map(c => html`<div>
-        <button type="button" onClick=${() => fallback(jump(c.session_id) ? "" : c.session_id)}>
-          <b>${c.name}</b><small>${c.session_id}</small><span>${c.pill}</span>
+  const key = v => v.label+v.resets_at;
+  const windows = [...local.windows].sort((a,b) => b.last_seen-a.last_seen);
+  const w = windows.find(v=>key(v)===choice) || windows[0];
+  return html`<section class="usage-shares" aria-label="Observed usage by chat">
+    <div class="share-head"><strong>By chat · observed tokens</strong>
+    ${w && html`<select aria-label="Usage window" value=${key(w)} onChange=${e=>{choose(e.target.value); expand(false); fallback("")}}>
+      ${windows.map(v=>html`<option value=${key(v)}>${v.limit_id} · ${v.slot} ${v.period} · resets ${shareTime(v.resets_at)}</option>`)}
+    </select><span>${w.total.toLocaleString()} tokens · ${w.chats.length} chats${w.stale?" · stale":""}</span>`}</div>
+    ${!w ? "Window tokens unavailable" : html`<div class="share-list">
+      ${w.chats.slice(0,expanded?undefined:4).map((c,i)=>html`<div>
+        <button type="button" title=${c.session_id+" · "+c.detail} onClick=${()=>fallback(jump(c.session_id)?"":c.session_id)}>
+          <small>${i+1}</small><span class="share-name"><b>${c.name}</b><small>${c.models?.join(" · ") || c.surface} · ${c.session_id.slice(-8)}</small></span>
+          <progress aria-label="Observed share" max="100" value=${c.share_pct}></progress>
+          <span>${c.total_tokens?.toLocaleString() || "—"}</span><strong>${c.share_pct==null?"—":sharePct(c.share_pct)}</strong>
         </button>
-        ${missing === c.session_id && !sessions.some(s => s.sid === missing && !s.active) && html`<article role="status">Outside loaded chats · ${c.name} · ${c.session_id} · ${c.pill}</article>`}
-        <small>${c.detail}</small>
+        ${missing===c.session_id && !sessions.some(s=>s.sid===missing&&!s.active) && html`<article role="status">Outside loaded chats · ${c.name} · ${c.session_id} · ${c.pill}</article>`}
       </div>`)}
-    </section>`)}
-  </details>`;
+    </div>`}
+    <footer>${w && w.chats.length>4 && html`<button type="button" onClick=${()=>expand(!expanded)}>${expanded?"Show top 4":"Show all "+w.chats.length+" chats"}</button>`}
+    <details><summary>Observed share · quota debit unavailable</summary><p>${local.coverage} Skipped sources: ${local.skipped}</p></details></footer>
+  </section>`;
 }
-
 function Card({ s, n, f, nav, sel, onPick, onCopied }) {
   const title = (s.name && s.active ? `${s.name} · ` : "") + s.title;
   return html`<article data-sid=${s.sid} class=${`card ${s.active ? "card-live" : "card-arc"} ${nav ? "is-nav" : ""} ${sel ? "is-sel" : ""}`}
@@ -627,7 +643,7 @@ function App() {
   const [level, setLevel] = useState(saved.level ?? null);
   const [over, setOver] = useState({});                       // toggles that flip the level's flags until the level changes
   const [extra, setExtra] = useState({ arcPrompt: saved.arcPrompt ?? true, allSubagents: false, account: false });
-  const [theme, setTheme] = useState(themeFrom(saved.theme) || "dark");
+  const [theme, setTheme] = useState(themeFrom(saved.theme) || "paper-ink");
   const [cur, setCur] = useState(null);
   const [locked, setLocked] = useState(false);
   const [open, setOpen] = useState({});

@@ -44,7 +44,7 @@ export function approvalOf(sessions: Session[]): [string, number][] {
 
 /** The colour mode a theme belongs to; "auto" follows the system. */
 export const modeOf = (t: ThemeId): "light" | "dark" | "auto" =>
-  t === "auto" ? "auto" : t === "light" || t === "ink" ? "light" : "dark";
+  t === "auto" ? "auto" : t === "light" || t === "paper-ink" || t === "ink" ? "light" : "dark";
 
 /** What the user sees right now, resolving "auto" through the system setting. */
 export function effectiveMode(t: ThemeId): "light" | "dark" {

@@ -1,5 +1,6 @@
 """Command-line entry point: flags, and the one-shot / watch / interactive modes."""
 import argparse
+import subprocess
 import json
 import os
 import re
@@ -106,6 +107,7 @@ def build_parser():
     ap.add_argument("--detached-child", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true", help="raw JSON, no colours")
     ap.add_argument("--no-color", action="store_true")
+    ap.add_argument("--release", metavar="TAG", help="first option: run a pinned release, e.g. --release v0.2.0 --web")
     ap.add_argument("--version", action="version", version=f"cust-codex-status {__version__}")
     return ap
 
@@ -160,7 +162,13 @@ def alert_settings(args):
 
 
 def main(argv=None):
-    args = parse(argv)
+    inputs = sys.argv[1:] if argv is None else list(argv)
+    if inputs[:1] == ["--release"] and len(inputs) >= 2:
+        from . import releases
+        return subprocess.call([sys.executable, "-I", releases.__file__, *inputs[1:]])
+    args = parse(inputs)
+    if getattr(args, "release", None):
+        sys.exit("Place --release TAG before the other options.")
     if args.set_web:
         path = set_web(args.set_web == "on")
         print(f"web add-on {args.set_web} (saved in {path})" + ("; try: cust-codex-status --web" if args.set_web == "on" else ""))

@@ -37,8 +37,8 @@ function Mix({ parts, label }: { parts: [string, number, string][]; label: strin
   );
 }
 
-export function Hero({ snapshot: s, liveChats, series, showAccount, onAccount, minimal, query, onFilter, onPick, onArchived, onAgents }: {
-  snapshot: Snapshot; liveChats: Session[]; series: SeriesMap; showAccount: boolean; onAccount: () => void; minimal: boolean;
+export function Hero({ breakdown: sharePanel, snapshot: s, liveChats, series, showAccount, onAccount, minimal, query, onFilter, onPick, onArchived, onAgents }: {
+  breakdown?: React.ReactNode; snapshot: Snapshot; liveChats: Session[]; series: SeriesMap; showAccount: boolean; onAccount: () => void; minimal: boolean;
   query: string; onFilter: (q: string) => void; onPick: (sid: string) => void; onArchived: (sid: string) => void; onAgents: () => void;
 }) {
   const t = s.totals, h = t.health;
@@ -96,6 +96,7 @@ export function Hero({ snapshot: s, liveChats, series, showAccount, onAccount, m
         </Stat>
       </section>
 
+      {sharePanel}
       {liveChats.length > 0 && (
         <div className="where rise" style={{ "--i": 2 } as React.CSSProperties}>
           <span className="where-l"><I name="terminal" size={14} />Running in</span>{hosts.map(([k, n]) => chip(k, n, "host"))}

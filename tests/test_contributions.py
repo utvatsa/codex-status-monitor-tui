@@ -93,6 +93,9 @@ class LocalTests(unittest.TestCase):
                 local.annotate([], expired, now+50)
                 self.assertEqual(expired["local"]["windows"], [])
             self.assertEqual(raw["local"], snap["usage"]["local"])
+            for session in snap["sessions"]:
+                self.assertEqual([m["percent"] for m in session["windowShares"]], [50, 50])
+                self.assertEqual([m["tokens"] for m in session["windowShares"]], [5, 5])
             self.assertEqual(len(raw["local"]["windows"]), 2)
             for w in raw["local"]["windows"]:
                 self.assertTrue(w["stale"])

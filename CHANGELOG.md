@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-18)
+
+- Open a previous release in a separate tab from the web version picker. The header shows the version and release date.
+- Review ranked chat shares below the summary tiles and on each chat card. Percentages measure observed tokens within a window, not quota debits. Paper & Ink is the new default for fresh web preferences.
+
+## v0.3.0 (2026-12-18)
 - Show observed token shares and per-chat window pills in terminal, JSON and all three web views. Open a chat by session ID from the breakdown, including archived chats.
 - Resolve recorded IntelliJ titles by unique ACP identity. Omit expired limit readings until a fresh observation arrives.
 - Handle structured approval policies in session logs, preventing terminal and web reports from crashing; structured policies are shown by their policy name.
