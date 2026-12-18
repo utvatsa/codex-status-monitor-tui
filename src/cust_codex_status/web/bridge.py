@@ -27,8 +27,8 @@ def _limits(usage):
                         resets=until(l.get("resets_at")).replace("in ", ""), binding=bool(l.get("is_active"))))
     pools = [f"${v.get('used_dollars')} of ${v.get('limit_dollars')} used · {k} · resets {until(v.get('resets_at'))}"
              for k, v in u.items() if isinstance(v, dict) and v.get("limit_dollars") and k != "limits"]
-    age = (time.time() * 1000 - usage.get("fetchedAtMs", 0)) / 1000 if usage else None
-    return dict(limits=out, pools=pools, cached_ago=ago(time.time() - age) if age is not None else None, stale=bool(age and age > 900))
+    age = (time.time() * 1000 - usage.get("fetchedAtMs", 0)) / 1000 if usage.get("fetchedAtMs") else None
+    return dict(local=usage.get("local"), limits=out, pools=pools, cached_ago=ago(time.time() - age) if age is not None else None, stale=bool(age and age > 900))
 
 
 def _window(r, pct):
@@ -65,7 +65,7 @@ def _session(r):
     pct = ctx_pct(r)
     return dict(**_window(r, pct), **_files(r), waiting_for=waiting_for(r),
 
-        sid=r["session_id"], active=r["active"], name=r["name"], title=r["title"], label=r["name"] or r["title"],
+        pills=r.get("pills"), sid=r["session_id"], active=r["active"], name=r["name"], title=r["title"], label=r["name"] or r["title"],
         state=r["state"], waiting=r["waiting"], health=hl, why=why, tips=tips(r),
         model=short_model(r["model"]), ctx_pct=pct, ctx=fmt(r["ctx"]), window=fmt(r["window"]),
         maybe_1m=r["window"] == 200_000 and r.get("window_source", "guess") == "guess" and pct >= ctx_levels(r)[0],

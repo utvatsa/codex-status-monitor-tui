@@ -17,7 +17,7 @@ under [What differs from the Claude version](#what-differs-from-the-claude-versi
   [Alerts](#alerts-and-context-windows)); high memory and an idle chat holding memory are AMBER too. Header shows live counts.
 - **Six metric tiles** at the top ([below](#the-metric-tiles)): threads, prompt-cache hit, reasoning share, context headroom, tokens per turn
   and the busiest rate limit, plus an approval / model / surface line.
-- **Rate limits:** the primary (5-hour) and secondary (weekly) windows with bars, taken from the latest `token_count` event in the
+- **Rate limits:** the reported primary and optional secondary windows with bars, taken from the latest `token_count` event in the
   newest rollout files, flagged STALE when old.
 - **View dial:** `--level 0-100` from one line per chat up to everything (default 75).
 - **Full-screen TUI** (the default on a terminal, stdlib `curses`): a menu of chats. Move with the arrow keys, `Enter` selects (collapsed rows
@@ -88,7 +88,7 @@ The top of every report is a strip of six tiles over your **live** chats (Codex 
 | REASONING | reasoning tokens as a share of output, and the most common reasoning effort among the live chats |
 | CONTEXT HEADROOM | the least remaining context window of any live chat, and which chat it is |
 | TOKENS / TURN | average tokens per turn (input + cached + output), a sparkline per thread, turns and total |
-| RATE LIMIT | the busiest of the 5-hour and weekly windows, with a bar and the reset time |
+| RATE LIMIT | the busiest reported window, with a bar and the reset time |
 
 Under the tiles one line gives the **approval policy** (such as `untrusted`, `on-failure`, `on-request`, `never`, or `granular`), **model** and **surface**
 (terminal, desktop app, VS Code, JetBrains ...) mix of the live chats. The strip adapts to the terminal: six boxes on a wide one (about
@@ -208,8 +208,28 @@ npm test                   # 24 component and unit tests (Vitest + Testing Libra
 npm run build              # type-check, then build into src/cust_codex_status/web/static/ (commit the result)
 ```
 
+## By chat
+
+Open **By chat · observed tokens** in any web design. Select a session to clear the search, reveal ended chats if needed and select the matching card. If the session is outside the loaded project, age or row limits, or is a nested agent without a standalone card, the breakdown keeps its measurements and ID visible. Use `-A -n 0 -d 14` to include more ended sessions. The terminal report shows window rows and pills. JSON exposes `local.windows[].chats[]` and `sessions[].pills`. The web snapshot exposes the same observations under `usage.local`.
+
+| Surface | Identity and title | Measured usage and windows | Exact debit |
+| --- | --- | --- | --- |
+| Codex CLI | Rollout session ID and session index | Local token-count events with matching limit metadata | Unavailable |
+| Codex ACP in IntelliJ | Codex ID joined to a unique ACP chat UID and recorded Bridge title, otherwise the Codex title | Same event requirements, independent of title availability | Unavailable |
+| Codex desktop | Local thread ID and session index when a rollout exists | Local events only. Remote-only activity is missing | Unavailable |
+| Dot Work | No standalone identity feed used | No independent per-chat measurements. A delegated Codex task may appear once under its Codex ID | Unavailable |
+| Ordinary ChatGPT | No conversation feed used | No compatible local event source, so shares are unavailable | Unavailable |
+
+The optional JetBrains join reads the newest IntelliJ version's `aia-task-history/*.agentsession` and the Bridge's `~/.claude/ide-chat-title-requests/chats.tsv`. It requires a Codex ACP identity and rejects ambiguous mappings. Equal names never merge sessions. No IDE automation is required.
+
+Each denominator covers **observed local tokens** with the same limit ID, primary or secondary slot, duration and reset. The interval starts at reset minus duration and excludes the reset instant. A weekly primary is valid. Windows can overlap, so never add their totals. Account identity is unverified and a shared Codex home may contain multiple accounts. The current sign-in does not identify the payer of a historical event. [OpenAI describes plan-dependent shared allowances](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits). The [app-server reference](https://developers.openai.com/codex/app-server/) separates thread token updates from account limit readings.
+
+The monitor reads the newest rollout per ID, including idle and archived files modified within seven days or the longest reported window if longer. Project filtering applies before calculating shares. Nested sessions contribute separately, with no parent roll-up. Forks with inherited history are excluded. The first sample, a counter reset and a window boundary use the last recorded increment when present. Subsequent cumulative counters are differenced. Repeated counters and exact duplicates contribute nothing. Missing measurements remain unavailable. A missing total can be reconstructed from input plus output. Cached input is part of input and reasoning is part of output. Models come from turn context. No pricing or transcript-length estimate is used.
+
+A stale label means the newest contribution is over 15 minutes old. Skipped sources include unreadable, mismatched, forked and unmeasured rollouts. Incomplete local history can understate usage. Expired provider readings disappear until a new sample arrives.
+
 ## How it works
-Everything comes from local files under `~/.codex` and `ps`:
+The monitor uses local Codex files, optional JetBrains title metadata and `ps`.
 - `sessions/YYYY/MM/DD/rollout-*.jsonl` (and `archived_sessions/`): the per-thread event log. `session_meta` gives the id, cwd, originator
   (`Codex Desktop`, `codex_cli_rs`, VS Code and so on) and CLI version; `turn_context` gives the model; `token_count` events give input,
   cached, output and reasoning tokens, the model context window, and `rate_limits` (primary and secondary used-percent and reset time).

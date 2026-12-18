@@ -412,6 +412,28 @@ function Details({ s, onCopied, prompts = true }) {
   </div>`;
 }
 
+function Pills({ s }) {
+  return s.pills?.map(p => html`<small class="usage-pill">${p}</small>`);
+}
+
+function Shares({ local, jump, sessions }) {
+  const [missing, fallback] = useState("");
+  if (!local) return null;
+  return html`<details class="usage-shares"><summary>By chat · observed tokens</summary>
+    <p>${local.coverage} Skipped sources: ${local.skipped}</p>
+    ${!local.windows.length && "Window tokens unavailable"}
+    ${local.windows.map(w => html`<section><strong>${w.label} · ${w.total} tokens · resets ${new Date(w.resets_at * 1000).toLocaleString()}</strong>
+      ${w.chats.map(c => html`<div>
+        <button type="button" onClick=${() => fallback(jump(c.session_id) ? "" : c.session_id)}>
+          <b>${c.name}</b><small>${c.session_id}</small><span>${c.pill}</span>
+        </button>
+        ${missing === c.session_id && !sessions.some(s => s.sid === missing && !s.active) && html`<article role="status">Outside loaded chats · ${c.name} · ${c.session_id} · ${c.pill}</article>`}
+        <small>${c.detail}</small>
+      </div>`)}
+    </section>`)}
+  </details>`;
+}
+
 function Card({ s, n, f, nav, sel, onPick, onCopied }) {
   const title = (s.name && s.active ? `${s.name} · ` : "") + s.title;
   return html`<article data-sid=${s.sid} class=${`card ${s.active ? "card-live" : "card-arc"} ${nav ? "is-nav" : ""} ${sel ? "is-sel" : ""}`}
@@ -424,7 +446,7 @@ function Card({ s, n, f, nav, sel, onPick, onCopied }) {
     </header>
     <div class=${f.lean ? "card-body" : "card-body card-body-wide"}>
       ${f.lean ? "" : html`<${Badge} level=${s.health} big />`}
-      <div class="card-main">
+      <div class="card-main"><${Pills} s=${s} />
         <div class="line">
           <${State} s=${s} /><span class="model">${s.model}</span><${Ctx} s=${s} />
           <span class="dim">last ${s.last}${s.up ? ` · up ${s.up}` : ""}</span>
@@ -466,6 +488,7 @@ function Row({ s, n, f, nav, sel, open, onPick, onToggle, onCopied, archived }) 
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
       </button>
     </div>
+    <${Pills} s=${s} />
     ${showDetails ? html`<${Details} s=${s} onCopied=${onCopied} />` : html`
       ${archived && f.arcPrompt ? html`<div class="row-sub"><span class="k">latest</span> <span class="prompt">${s.latest_prompt || "-"}</span></div>` : ""}
       ${s.files ? html`<div class="row-sub dim"><${Footprint} s=${s} totalOnly /></div>` : ""}
@@ -805,6 +828,14 @@ function App() {
 
       ${f.minimal ? "" : html`<${MachineBand} system=${snap.system || []} onPick=${showChat} onShowEnded=${showEnded} />`}
 
+      <${Shares} sessions=${sessions} local=${snap.usage.local} jump=${sid => {
+        const x = sessions.find(s => s.sid === sid);
+        if (!x && !snap.view.has_arc) showEnded([sid]);
+        if (!x || (x.active && !snap.view.show_live)) return false;
+        if (!x.active && !f.showArc) flip("showArc");
+        showChat(sid);
+        return true;
+      }} />
       ${f.minimal ? "" : html`<${Panel} title="Usage limits"><${Usage} u=${snap.usage} /><//>`}
       ${!f.minimal && attn.length ? html`<${Attention} items=${attn} onCopied=${onCopied} />` : ""}
 
