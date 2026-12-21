@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.0 (2026-12-22)
+
+- Optional named account profiles for CLI, skill, TUI, and all three local web interfaces; preserves the no-config single-account setup.
+- Independent existing CODEX_HOME roots, explicit selection, terminal picker, scriptable discovery and profile-labelled snapshots.
+- Concurrent profile dashboards with separate default ports, caches and alert settings; strict native-file process attribution in multi-profile mode.
+- Profile-specific copied resume/fresh commands, installer links and recovery instructions. No login changes or model setting changes.
+
 ## v0.4.0 (2026-12-18)
 
 - Open a previous release in a separate tab from the web version picker. The header shows the version and release date.

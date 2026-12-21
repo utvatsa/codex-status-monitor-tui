@@ -1,4 +1,5 @@
 """Glue between the data layer and the renderer: one call each for the text report and the raw JSON."""
+from . import config
 from .contributions import annotate
 from .data import account, collect
 from .metrics import codex_metrics
@@ -10,6 +11,7 @@ def fetch(opts, with_arc=False):
     show them (the web view can, and it shares this data); the renderer only shows what `opts` asks for."""
     rows, hidden = collect(days=opts.days, project=opts.project, show_live=opts.show_live, show_arc=opts.show_arc or with_arc, limit=opts.n)
     acct, usage = account()
+    acct["profile"] = config.PROFILE
     annotate(rows, usage, project=opts.project)
     return rows, hidden, acct, usage
 
@@ -28,4 +30,4 @@ def text(opts):
 def raw(opts):
     rows, _, acct, usage = fetch(opts)
     limits = (usage.get("utilization") or {}).get("limits") or []
-    return dict(local=usage["local"], account=acct, usage=usage.get("utilization"), usage_fetched_at_ms=usage.get("fetchedAtMs"), metrics=codex_metrics(rows, limits), sessions=rows)
+    return dict(profile=config.PROFILE, local=usage["local"], account=acct, usage=usage.get("utilization"), usage_fetched_at_ms=usage.get("fetchedAtMs"), metrics=codex_metrics(rows, limits), sessions=rows)

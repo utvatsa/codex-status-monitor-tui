@@ -1,4 +1,6 @@
 """Static output: panels, cards, badges and the full report (`render_ui`). Pure text, no I/O."""
+import os
+import shlex
 import time
 
 from . import config
@@ -69,19 +71,26 @@ def ctx_cell(r, width=12):
 
 
 def account_fields(acct):
-    return [("name", acct.get("name")), ("email", acct.get("email")), ("plan", acct.get("plan")),
+    return [("profile", acct.get("profile") or config.PROFILE), ("name", acct.get("name")), ("email", acct.get("email")), ("plan", acct.get("plan")),
             ("sign-in", acct.get("tier")), ("role", acct.get("role")), ("organisation", acct.get("org")),
             ("billing", acct.get("billing")), ("credits", "on" if acct.get("extra") else "off"),
             ("subscribed since", (acct.get("since") or "?")[:10]),
             ("default model", acct.get("default_model") or "-"), ("Codex CLI", acct.get("cli"))]
 
 
+def codex_command():
+    """A copied command must preserve the dashboard's selected native root."""
+    if not config.STRICT_PROFILE and config.PROFILE == "personal" and config.CODEX == os.path.realpath(os.path.join(config.HOME, ".codex")):
+        return "codex"
+    return "CODEX_HOME=" + shlex.quote(config.CODEX) + " codex"
+
+
 def resume_cmd(r):
-    return (f"cd {home_rel(r['cwd'])} && " if r["cwd"] else "") + f"codex resume {r['session_id']}"
+    return (f"cd {home_rel(r['cwd'])} && " if r["cwd"] else "") + f"{codex_command()} resume {r['session_id']}"
 
 
 def clean_cmd(r):
-    return (f"cd {home_rel(r['cwd'])} && " if r["cwd"] else "") + "codex"
+    return (f"cd {home_rel(r['cwd'])} && " if r["cwd"] else "") + codex_command()
 
 
 def tok_stats(r):
@@ -159,7 +168,7 @@ def render_ui(rows, acct, usage, args, hidden=0, items=None):
     stamp = time.strftime("%a %d %b %Y %H:%M:%S") + "  read-only"
     pill = C.block("primary", " CODEX ") + C.t("dim", "▸ ") + C.t("text", "status", bold=True) + " "
     out.append(pill + C.t("frame", "━" * max(1, W - vlen(pill) - len(stamp) - 2)) + " " + C.t("dim", stamp))
-    plan = f"{acct.get('plan') or '?'} · {acct.get('tier') or '?'}"
+    plan = f"profile: {acct.get('profile') or config.PROFILE} · {acct.get('plan') or '?'} · {acct.get('tier') or '?'}"
     who = "  " + C.t("text", acct.get("email") or "?", bold=True) + C.t("dim", "   " + plan)
     live = C.t("dim", f"{len(act)} live · {sum(r['mem_mb'] or 0 for r in act)}MB · {fmt(toks(act))} tokens live"
                + (f" · {len(arc)} archived · {fmt(toks(arc))} tokens" if args.show_arc else ""))

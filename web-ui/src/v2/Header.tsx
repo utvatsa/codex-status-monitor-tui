@@ -30,7 +30,7 @@ export function Header({ snapshot, connection, now, theme, onTheme, onRefresh, o
   return (
     <header className="hdr glass glass-strong">
       <a className="hdr-brand" href={location.pathname} aria-label="Codex Status, reload">
-        <span className="hdr-logo"><I name="gauge" size={16} /></span><span>Codex Status</span>
+        <span className="hdr-logo"><I name="gauge" size={16} /></span><span>Codex Status{snapshot?.profile ? " · " + snapshot.profile : ""}</span>
       </a>
       <div className="hdr-live" aria-live="polite">
         <span className="pulse" data-s={connection} />

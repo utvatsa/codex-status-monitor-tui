@@ -109,6 +109,7 @@ export interface Snapshot {
   generated: number;             // unix seconds
   clock: string;
   source: "tui" | "headless";
+  profile?: string;
   account: { email: string | null; plan: string | null; tier: string | null; fields: [string, string][] };
   usage: { local?: { coverage: string; skipped: number; windows: {
     label: string; total: number; resets_at: number; limit_id?: string; slot?: string; period?: string; last_seen?: number; stale?: boolean;

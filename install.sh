@@ -2,6 +2,7 @@
 # Install cust-codex-status by symlinking it, so the repo stays the single source of truth.
 #
 #   ./install.sh            install (safe to run again)
+#   ./install.sh --profile work   link skill and CLI into an existing named root
 #   ./install.sh --dry-run  show what would happen, change nothing
 #   ./install.sh --no-web   install with the optional web view turned off (turn it on later: ./install.sh --web)
 #   ./install.sh --web      turn the web view (back) on; it is on by default
@@ -17,12 +18,16 @@ set -euo pipefail
 
 dry=0
 web=""
-for a in "$@"; do
+profile=""
+while [ "$#" -gt 0 ]; do
+  a="$1"; shift
   case "$a" in
     --dry-run) dry=1 ;;
     --web) web=on ;;
     --no-web) web=off ;;
-    *) echo "unknown option: $a (use --dry-run, --web or --no-web)" >&2; exit 2 ;;
+    --profile) [ "$#" -gt 0 ] || { echo "--profile requires NAME" >&2; exit 2; }; profile="$1"; shift ;;
+    --profile=*) profile="${a#*=}" ;;
+    *) echo "unknown option: $a (use --dry-run, --profile NAME, --web or --no-web)" >&2; exit 2 ;;
   esac
 done
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,23 +48,37 @@ link() {  # link <target> <link path>
   echo "linked   $path -> $target"
 }
 
+selection="$(python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+from cust_codex_status import profiles
+try:
+    p = profiles.choose(profiles.discover(), sys.argv[2] or None, interactive=sys.stdin.isatty())
+except ValueError as e:
+    sys.exit(str(e))
+print(p["name"])
+print(p["home"])
+' "$here/src" "$profile")"
+profile="${selection%%$'\n'*}"
+root="${selection#*$'\n'}"
+echo "profile: $profile"
 skipped=0
-link "$here/bin/cust-codex-status" "$HOME/.codex/bin/cust-codex-status"
+link "$here/bin/cust-codex-status" "$root/bin/cust-codex-status"
 link "$here/bin/cust-codex-status" "$HOME/.local/bin/cust-codex-status"
-link "$here/skill/cust-codex-status" "$HOME/.codex/skills/cust-codex-status"
+link "$here/skill/cust-codex-status" "$root/skills/cust-codex-status"
 
 if [ -n "$web" ]; then
   if [ "$dry" = 1 ]; then echo "would turn the web view $web (~/.config/cust-codex-status/config.json)"
-  else "$here/bin/cust-codex-status" --set-web "$web"; fi
+  else "$here/bin/cust-codex-status" --profile "$profile" --set-web "$web"; fi
 fi
 
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "note: ~/.local/bin is not on your PATH, so only \$cust-codex-status and ~/.codex/bin/cust-codex-status will work";; esac
 if [ "$dry" = 1 ]; then echo "dry run: nothing changed"; exit 0; fi
 [ "$skipped" = 1 ] && { echo "finished with skipped items (see above)"; exit 1; }
 echo "installed: $("$here/bin/cust-codex-status" --version)"
-echo "try:       cust-codex-status          (or cust-codex-status -t for the full-screen view)"
-if python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from cust_codex_status.config import web_enabled; sys.exit(0 if web_enabled() else 1)' "$here/src"; then
-  echo "web view:  cust-codex-status --web    (on; ./install.sh --no-web turns it off)"
+echo "try:       cust-codex-status --profile $profile"
+if python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from cust_codex_status import profiles, config; p=profiles.discover(); profiles.activate(p[sys.argv[2]],p); sys.exit(0 if config.web_enabled() else 1)' "$here/src" "$profile"; then
+  echo "web view:  cust-codex-status --profile $profile --web    (on; ./install.sh --profile $profile --no-web turns it off)"
 else
   echo "web view:  off (./install.sh --web turns it on)"
 fi

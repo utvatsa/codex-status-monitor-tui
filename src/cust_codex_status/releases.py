@@ -14,6 +14,7 @@ import zipfile
 PACKAGE = "cust_codex_status"
 ROOT = Path(__file__).resolve().parents[2]
 RELEASES = {
+    "v0.4.0": ("78277a9a7a6162839c72f5ab77dd648e418b0732", "18 Dec 2026"),
     "v0.3.0": ("80d5017e616b75136754623831f753c336571b00", "18 Dec 2026"),
     "v0.2.0": ("9cd12e9ef0caab58baddc01d64e4eaf1d73546e3", "31 Oct 2026"),
     "v0.1.0": ("0f133f3443fca0d0c59a46ada21ff702a88bfa41", "30 Oct 2026"),

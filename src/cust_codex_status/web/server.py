@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/releases":
             from .. import RELEASE_DATE, releases, __version__
             current = "v" + __version__
-            dates = {tag: pair[1] for tag, pair in releases.RELEASES.items()}
+            dates = {} if config.STRICT_PROFILE else {tag: pair[1] for tag, pair in releases.RELEASES.items()}
             return self._send(200, json.dumps(dict(current=current, date=RELEASE_DATE,
                                                    versions=dates)).encode(), "application/json")
         if path == "/api/state":
@@ -123,6 +123,8 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(ask, dict):
             ask = {}
         if route == "/api/releases":
+            if config.STRICT_PROFILE:
+                return self._send(400, b'{"error":"Historical releases do not support independent profiles."}', "application/json")
             from ..releases import handle
             return handle(self, ask)
         if route == "/api/config":

@@ -7,7 +7,7 @@ import re
 import sys
 import time
 
-from . import __version__, config, report
+from . import __version__, config, profiles, report
 from .config import WEB_IDLE_SECS, WEB_PORT, set_web, web_enabled
 from .util import C
 from .views import DEFAULT_LEVEL, LEVEL_REPS, apply_level
@@ -45,6 +45,8 @@ web view (optional add-on, local only): the same report in a browser at http://1
 
 examples:
   cust-codex-status                  full-screen view (static output when piped); --no-tui for a one-shot report
+  cust-codex-status --list-profiles  list available independent account roots
+  cust-codex-status --profile personal --web   start the Personal dashboard
   cust-codex-status --no-tui         one-shot standard report of live chats
   cust-codex-status --level 40       less detail (0 = minimal); --level 95 = everything
   cust-codex-status -c               also show full account details
@@ -73,6 +75,8 @@ def build_parser():
     ap.add_argument("--level", type=int, default=DEFAULT_LEVEL, metavar="0-100",
                     help="how much to show: 0 minimal .. 100 everything (default 75). 0-19 minimal, 20-44 compact, "
                          "45-69 lean cards, 70-89 standard, 90-100 full (+prompts, subagents, archived)")
+    ap.add_argument("--profile", metavar="NAME", help="monitor an independent Codex account root (personal, work, or a registered name)")
+    ap.add_argument("--list-profiles", action="store_true", help="list configured/detected monitoring profiles; add --json for scripts")
     ap.add_argument("--compact", action="store_true", help="one line per live chat plus usage limits")
     ap.add_argument("--no-prompts", action="store_true", help="hide the first/latest prompt lines")
     ap.add_argument("-d", "--days", type=int, default=7, help="how far back archived chats go (default 7)")
@@ -90,7 +94,7 @@ def build_parser():
     ap.add_argument("--no-arc-prompt", action="store_true", help="hide the one-line prompt under each archived chat")
     ap.add_argument("--web", action="store_true",
                     help="also serve the report as a local web page and open it (with the TUI on a terminal, on its own otherwise)")
-    ap.add_argument("--port", type=int, default=WEB_PORT, metavar="N", help=f"first port the web view tries (default {WEB_PORT}; 0 = any free port)")
+    ap.add_argument("--port", type=int, default=None, metavar="N", help=f"first web port (personal {WEB_PORT}; other profiles use their own default; 0 = any free port)")
     ap.add_argument("--no-open", action="store_true", help="with --web: print the URL, do not open a browser")
     ap.add_argument("--web-idle", type=int, default=WEB_IDLE_SECS, metavar="SECS",
                     help=f"the web server stops after SECS with no browser open (default {WEB_IDLE_SECS}; 0 = never)")
@@ -164,11 +168,36 @@ def alert_settings(args):
 def main(argv=None):
     inputs = sys.argv[1:] if argv is None else list(argv)
     if inputs[:1] == ["--release"] and len(inputs) >= 2:
+        # Older releases do not isolate native processes or monitor settings.
+        try:
+            available = profiles.discover()
+            selected = profiles.choose(available, None, interactive=False)
+            profiles.activate(selected, available)
+        except ValueError as e:
+            sys.exit(f"cust-codex-status: historical release comparison needs a single legacy profile: {e}")
+        if config.STRICT_PROFILE:
+            sys.exit("Historical releases do not support independent profiles. Use the current monitor.")
         from . import releases
         return subprocess.call([sys.executable, "-I", releases.__file__, *inputs[1:]])
     args = parse(inputs)
     if getattr(args, "release", None):
         sys.exit("Place --release TAG before the other options.")
+    try:
+        available = profiles.discover()
+        if args.list_profiles:
+            if args.json:
+                print(json.dumps(dict(profiles=list(available.values())), indent=2))
+            else:
+                for entry in available.values():
+                    print(f"{entry['name']}  port {entry['port']}  {entry['home']}")
+            return 0
+        selected = profiles.choose(available, args.profile, interactive=sys.stdin.isatty() and sys.stdout.isatty())
+        profiles.activate(selected, available)
+        explicit_profile = args.profile
+        args.profile = selected["name"]
+        args.port = selected["port"] if args.port is None else args.port
+    except ValueError as e:
+        sys.exit(f"cust-codex-status: {e}")
     if args.set_web:
         path = set_web(args.set_web == "on")
         print(f"web add-on {args.set_web} (saved in {path})" + ("; try: cust-codex-status --web" if args.set_web == "on" else ""))
@@ -182,10 +211,10 @@ def main(argv=None):
     wants_tui = args.tui or not (args.no_tui or args.json or args.watch or args.interactive or args.no_color)
     if args.web:
         if not web_enabled():
-            sys.exit(WEB_OFF)
+            sys.exit(WEB_OFF if not config.STRICT_PROFILE else WEB_OFF.replace("cust-codex-status --set-web", f"cust-codex-status --profile {config.PROFILE} --set-web"))
         if args.detach:
             from .web import detach
-            return detach(sys.argv[1:] if argv is None else list(argv))
+            return detach(inputs if explicit_profile else [*inputs, "--profile", args.profile])
         if not (wants_tui and has_tty) or args.json:
             from .web import serve
             return serve(args)
