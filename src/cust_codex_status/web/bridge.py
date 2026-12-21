@@ -37,11 +37,12 @@ def _window(r, pct):
     amber, red = ctx_levels(r)
     model = short_model(r["model"])
     offer = None
+    command_prefix = f"cust-codex-status --profile {config.PROFILE}" if config.STRICT_PROFILE else "cust-codex-status"
     if r.get("window_source", "guess") == "guess" and r["window"] == config.WINDOW_SMALL and pct >= amber and model != "-":
         offer = dict(sid=r["session_id"], size="1m", amber=config.alert_rules()["context"]["1m"][0], red=config.alert_rules()["context"]["1m"][1],
-                     command=f"cust-codex-status --set-window {config.chat_key(r['session_id'])} 1m")
+                     command=f"{command_prefix} --set-window {config.chat_key(r['session_id'])} 1m")
     return dict(window_tokens=r["window"], window_source=r.get("window_source", "guess"), levels_custom=bool(config.chat_levels(r.get("session_id") or "")),
-                clear_command=f"cust-codex-status --clear-window {config.chat_key(r.get('session_id') or '')}", ctx_amber_pct=amber, ctx_red_pct=red,
+                clear_command=f"{command_prefix} --clear-window {config.chat_key(r.get('session_id') or '')}", ctx_amber_pct=amber, ctx_red_pct=red,
                 ctx_amber=fmt(r["window"] * amber // 100), ctx_red=fmt(r["window"] * red // 100), window_offer=offer)
 
 
@@ -112,7 +113,7 @@ def snapshot(data, opts, source="tui", with_arc=False):
                     key=w["label"], label=label, end=w["resets_at"], stale=w["stale"],
                     tokens=c["total_tokens"], percent=c["share_pct"]))
     return dict(
-        generated=time.time(), clock=time.strftime("%a %d %b %Y %H:%M:%S"), source=source,
+        profile=acct.get("profile") or config.PROFILE, generated=time.time(), clock=time.strftime("%a %d %b %Y %H:%M:%S"), source=source,
         account=dict(email=acct.get("email"), plan=acct.get("plan"), tier=acct.get("tier"),
                      fields=[[k, str(v) if v is not None else "-"] for k, v in account_fields(acct)] if acct else []),
         usage=_limits(usage),

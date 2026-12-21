@@ -12,6 +12,56 @@ kills or deletes anything (the only thing it writes is your clipboard, when you 
 This is the Codex sibling of `claude-status-monitor-tui` (same layout, keys, health badges and web view). The differences are listed
 under [What differs from the Claude version](#what-differs-from-the-claude-version).
 
+## Independent account profiles (v0.5.0)
+
+The normal single-account installation needs **no changes**. A monitor profile is a named native
+`CODEX_HOME` root (not a Codex model/config profile). The implicit `personal` profile uses the legacy
+`CODEX_HOME` override or `~/.codex`. An independent `~/.codex-work` root is discovered only when
+its existing local account claims establish a distinct identity. Backups and other similarly named
+directories are not guessed. To register arbitrary existing independent roots, create
+`~/.config/cust-codex-status/profiles.json` with:
+
+```json
+{
+  "profiles": {
+    "personal": {"home": "~/.codex"},
+    "work": {"home": "~/.codex-work", "port": 8820}
+  }
+}
+```
+
+This file is optional, local, contains no auth data, and is not installed automatically.
+Each registered home must exist, be unique, and contain its own native data, not symlinks
+to other profiles. Additional profile names are supported. The monitor does not create an
+account, log in, transfer sessions or change Codex's active identity. Existing historical
+records retain their original provenance; the tool cannot determine an account retroactively
+if a home contains mixed historical logins.
+
+```sh
+cust-codex-status --list-profiles
+cust-codex-status --list-profiles --json
+cust-codex-status --profile personal
+cust-codex-status --profile work --no-tui
+cust-codex-status --profile personal --web --detach
+cust-codex-status --profile work --web --detach
+```
+
+With multiple profiles, interactive terminals show a numbered profile chooser before starting a
+TUI, watch or web view. With piped/non-terminal or skill calls, explicitly choose a name.
+A single profile is selected automatically. Run one monitor per profile simultaneously,
+using the same command, skill and rendering engine. The dashboard and raw JSON identify the
+selected profile; Personal keeps the historical default web port 8765, other profiles get a
+separate default in the 8820+ range. An occupied port is skipped and the actual URL is printed.
+Settings for Personal retain the legacy file; others use
+`~/.config/cust-codex-status/profiles/<name>/config.json`. Each process has its own caches and
+single native source root. Multi-profile live process matching requires native open-file evidence;
+unbound or ambiguous processes are excluded rather than attributed to a wrong account. Recently
+written local transcripts and observed token shares remain available in archived/detail views.
+No exact quota payer can be inferred from a shared or copied transcript.
+
+`./install.sh --profile work` links the same skill and launcher into that existing root for future
+profile-aware CLI/IDE setups. Its common PATH link stays shared.
+
 ## Features
 - **Health badge per chat:** `OK` / `AMBER` / `RED` plus the reason. The levels depend on the chat's context window (see
   [Alerts](#alerts-and-context-windows)); high memory and an idle chat holding memory are AMBER too. Header shows live counts.
@@ -308,4 +358,4 @@ MIT, see [LICENSE](LICENSE).
 
 Open a previous release in a separate tab from the web version picker. The header shows the version and release date. Review ranked chat shares below the summary tiles and on each chat card. Percentages measure observed tokens within a window, not quota debits. Paper & Ink is the new default for fresh web preferences.
 
-Use a full Git clone with local release tags. ZIP installations can run the current version only. For a foreground comparison, run `cust-codex-status --release v0.3.0 --web --no-tui --port 0`. The launcher checks each supported tag against its pinned commit and runs a temporary copy without switching branches. Older versions read your local monitor data using their original behavior.
+Use a full Git clone with local release tags. ZIP installations can run the current version only. For a foreground comparison, run `cust-codex-status --release v0.3.0 --web --no-tui --port 0`. The launcher checks each supported tag against its pinned commit and runs a temporary copy without switching branches. Older versions read local monitor data using their original behavior. Historical release comparison is disabled when independent profiles are configured because those releases cannot isolate the selected account.

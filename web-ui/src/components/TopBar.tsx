@@ -24,7 +24,7 @@ export function TopBar({ snapshot, connection, now, theme, onTheme, onRefresh, o
       <div className={s.inner}>
         <a className={s.brand} href="/" aria-label="Codex Status, reload">
           <img src="/static/favicon.svg" alt="" width={24} height={24} />
-          <span>Codex Status</span>
+          <span>Codex Status{snapshot?.profile ? " · " + snapshot.profile : ""}</span>
         </a>
         <span className={s.readonly} title="This page only reads Codex's data. The one thing it can change is the context window and alert levels of a single chat, saved in this tool's own settings file.">read-only data</span>
 

@@ -8,7 +8,7 @@ import os
 import shlex
 import time
 
-from . import config
+from . import config, profiles
 from .util import fmt
 
 CACHE_SECS = 120
@@ -54,19 +54,20 @@ def locations(sid, transcript):
     viz = glob.glob(os.path.join(codex, "visualizations", "*", "*", "*", sid))
     if viz:
         cand["visualizations"] = viz
-    return {k: v for k, v in cand.items() if v and (all(os.path.lexists(x) for x in v) if isinstance(v, list) else os.path.lexists(v))}
+    return {k: v for k, v in cand.items() if v and all(os.path.lexists(x) and (k == "transcript" or profiles.inside(os.path.realpath(codex), x)) for x in (v if isinstance(v, list) else [v]))}
 
 
 def footprint(sid, transcript, now=None):
     """-> dict(total, parts{name: bytes}, paths{name: path}), cached for CACHE_SECS."""
     now = now or time.time()
-    hit = _cache.get(sid)
+    key = (config.CODEX, sid)
+    hit = _cache.get(key)
     if hit and now - hit[0] < CACHE_SECS:
         return hit[1]
     paths = locations(sid, transcript)
     parts = {k: sum(dir_size(x) for x in (p if isinstance(p, list) else [p])) for k, p in paths.items()}
     res = dict(total=sum(parts.values()), parts=parts, paths=paths)
-    _cache[sid] = (now, res)
+    _cache[key] = (now, res)
     return res
 
 

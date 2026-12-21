@@ -1,7 +1,14 @@
 # Install and set up Codex Status Monitor TUI (step by step)
 
 This guide is for someone who has never used a terminal. Follow the steps in order. Every step is one command to copy and paste.
-It describes release **v0.4.0**. For what the program can do in detail, see [README.md](README.md).
+It describes release **v0.5.0**. For what the program can do in detail, see [README.md](README.md).
+
+## Optional account profiles
+
+No second account is needed. The existing single-profile installation keeps working.
+See [Independent account profiles](README.md#independent-account-profiles-v050) to configure
+separate pre-existing native homes later. Use `cust-codex-status --list-profiles`, then
+`cust-codex-status --profile NAME --web` or `./install.sh --profile NAME` as needed.
 
 ## What it is
 
@@ -57,10 +64,10 @@ Choose **option A (git)** or **option B (zip)**. You do not need both.
    cd ~
    ```
 
-2. Download exactly release v0.4.0:
+2. Download exactly release v0.5.0:
 
    ```sh
-   git clone --branch v0.4.0 https://github.com/utvatsa/codex-status-monitor-tui.git
+   git clone --branch v0.5.0 https://github.com/utvatsa/codex-status-monitor-tui.git
    ```
 
    You should see lines ending in `done.`. Git may print a long note about a "detached HEAD". That is normal: it means you have a fixed
@@ -75,18 +82,18 @@ Choose **option A (git)** or **option B (zip)**. You do not need both.
 ### Option B: download the zip
 
 1. In your web browser open the Releases page: <https://github.com/utvatsa/codex-status-monitor-tui/releases>
-2. Find **v0.4.0** and, under it, click **Source code (zip)**. The file goes to your Downloads folder.
-3. Open Downloads in Finder and double-click the zip. A folder named `codex-status-monitor-tui-0.4.0` appears.
+2. Find **v0.5.0** and, under it, click **Source code (zip)**. The file goes to your Downloads folder.
+3. Open Downloads in Finder and double-click the zip. A folder named `codex-status-monitor-tui-0.5.0` appears.
 4. In Terminal, move that folder to your home folder so it does not get cleaned up with old downloads:
 
    ```sh
-   mv ~/Downloads/codex-status-monitor-tui-0.4.0 ~/
+   mv ~/Downloads/codex-status-monitor-tui-0.5.0 ~/
    ```
 
 5. Go into it:
 
    ```sh
-   cd ~/codex-status-monitor-tui-0.4.0
+   cd ~/codex-status-monitor-tui-0.5.0
    ```
 
 **Important:** the installer in step 2 does not copy the program. It points to this folder. After you install, **do not move, rename or
@@ -116,7 +123,7 @@ delete this folder**. If you do, the command stops working (see [Update](#update
    You should see three lines starting with `linked`, then something like:
 
    ```
-   installed: cust-codex-status 0.4.0
+   installed: cust-codex-status 0.5.0
    try:       cust-codex-status          (or cust-codex-status -t for the full-screen view)
    web view:  cust-codex-status --web    (on; ./install.sh --no-web turns it off)
    remove:    <the folder>/uninstall.sh
@@ -157,7 +164,7 @@ cleanly. Test it:
 cust-codex-status --version
 ```
 
-You should see `cust-codex-status 0.4.0`.
+You should see `cust-codex-status 0.5.0`.
 
 **If your real install already ended with `cust: unbound variable`:** the three shortcuts were made before the message, so the install
 worked. Only the last "installed" lines were skipped. Do the PATH step, open a new Terminal window and test with the command above.

@@ -8,8 +8,12 @@ HOME = os.path.expanduser("~")
 CODEX = os.environ.get("CODEX_HOME") or f"{HOME}/.codex"       # Codex's own home; CODEX_HOME overrides it (tests point it at a temp folder)
 
 
-USER_CONFIG = f"{HOME}/.config/cust-codex-status/config.json"    # the tool's own settings: the web add-on switch, context windows and alert rules
+BASE_USER_CONFIG = USER_CONFIG = f"{HOME}/.config/cust-codex-status/config.json"    # the tool's own settings: the web add-on switch, context windows and alert rules
 
+
+PROFILE = "personal"
+PROFILE_HOMES = (CODEX,)
+STRICT_PROFILE = False
 
 WEB_PORT = 8765            # first port the web view tries; the next 20 are tried before a random free one
 
@@ -31,17 +35,29 @@ def web_enabled():
     env = os.environ.get("CUST_CODEX_STATUS_WEB")
     if env is not None:
         return env.strip().lower() not in ("0", "off", "false", "no")
-    return user_config().get("web", True) is not False
+    d = user_config()
+    if "web" not in d and USER_CONFIG != BASE_USER_CONFIG:
+        try:
+            with open(BASE_USER_CONFIG) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {}
+    return (d if isinstance(d, dict) else {}).get("web", True) is not False
 
 
 def save_config(d):
     """Write the tool's own config atomically. The tool's only file write besides the clipboard, and only on request."""
     os.makedirs(os.path.dirname(USER_CONFIG), exist_ok=True)
-    tmp = USER_CONFIG + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(d, f, indent=2)
-        f.write("\n")
-    os.replace(tmp, USER_CONFIG)
+    import tempfile
+    fd, tmp = tempfile.mkstemp(prefix=".config-", dir=os.path.dirname(USER_CONFIG))
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(d, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, USER_CONFIG)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
     return USER_CONFIG
 
 

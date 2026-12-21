@@ -14,7 +14,7 @@ import sqlite3
 import subprocess
 import time
 
-from . import config
+from . import config, profiles
 from .config import by_prefix, ARCHIVE_DEFAULT, CODEX, DEFAULT_WINDOWS, ENTRY_LABEL, HOME, HOSTS, RUNNING_SECS, WINDOW_GUESS, window_overrides
 from .util import home_rel, iso_ts
 
@@ -117,6 +117,31 @@ def codex_procs(table):
     return [f for f in found if table[f["pid"]]["ppid"] not in pids]       # a helper of a codex process is not another chat
 
 
+def profile_procs(procs):
+    """For independent accounts, only attribute processes with an open native
+    file proving their home. Ambiguous and unbound processes are excluded.
+    No credential or process environment inspection."""
+    if not config.STRICT_PROFILE or not procs:
+        return procs
+    pids = ",".join(str(p["pid"]) for p in procs)
+    try:
+        out = subprocess.run(["lsof", "-p", pids, "-Fn"], capture_output=True, text=True, timeout=8).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    evidence, pid = {}, None
+    for line in out.splitlines():
+        if line.startswith("p") and line[1:].isdigit():
+            pid = int(line[1:])
+        elif pid is not None and line.startswith("n/"):
+            path = line[1:]
+            for root in config.PROFILE_HOMES:
+                if path.startswith(root + "/") and profiles.inside(root, path):
+                    relative = path[len(root)+1:]
+                    if relative.startswith(("sessions/", "archived_sessions/", "state_", "logs/", "log/", "shell_snapshots/")) or relative in ("auth.json", "session_index.jsonl", "config.toml", "models_cache.json"):
+                        evidence.setdefault(pid, set()).add(root)
+    return [p for p in procs if evidence.get(p["pid"]) == {CODEX}]
+
+
 def proc_info(p, table):
     r = table[p["pid"]]
     group = [p["pid"]] + descendants(p["pid"], table)
@@ -151,6 +176,8 @@ def rollout_files():
     for pattern, arc in ((f"{CODEX}/sessions/*/*/*/rollout-*.jsonl", False), (f"{CODEX}/archived_sessions/rollout-*.jsonl", True)):
         for p in glob.glob(pattern):
             try:
+                if not profiles.inside(os.path.realpath(CODEX), p):
+                    continue
                 out.append((p, os.path.getmtime(p), arc))
             except OSError:
                 pass
@@ -347,7 +374,7 @@ def threads_db():
     """-> (threads {id: row dict}, edges {parent id: [(child id, status)]}) from state_*.sqlite, read-only. ({}, {}) when missing, locked or
     changed beyond recognition: every field it gives is also derived from the rollouts."""
     threads, edges = {}, {}
-    paths = sorted(glob.glob(f"{CODEX}/state_*.sqlite"), key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.basename(p))] or [0])
+    paths = sorted((p for p in glob.glob(f"{CODEX}/state_*.sqlite") if profiles.inside(os.path.realpath(CODEX), p)), key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.basename(p))] or [0])
     if not paths:
         return threads, edges
     try:
@@ -508,6 +535,8 @@ def live_chats(procs, table, cands, metas, now=None):
         info = dict(proc_info(p, table), entry=p["entry"])
         m = re.search(r"\bresume\s+(?:-\S+\s+)*([0-9a-f]{8}-[0-9a-f-]{27})", p["args"] or "")
         sid = m.group(1) if m else None
+        if config.STRICT_PROFILE and sid and sid not in {sid_of(path) for path in metas}:
+            continue
         if not sid:
             cwd = proc_cwd(p["pid"])
             best = None
@@ -527,7 +556,7 @@ def live_chats(procs, table, cands, metas, now=None):
 def collect(days=7, project=None, show_live=True, show_arc=False, limit=None):
     """-> (rows, hidden). Live chats first, then archived newest first; `hidden` = archived rows cut by `limit` (None = default cap, 0 = no cap)."""
     table = ps_table()
-    procs = codex_procs(table)
+    procs = profile_procs(codex_procs(table))
     db, edges = threads_db()
     names = session_index()
     archived = {i for i, t in db.items() if t.get("archived")}
@@ -704,7 +733,7 @@ def _cli_version():
     for exe in (shutil.which("codex"), "/Applications/ChatGPT.app/Contents/Resources/codex"):
         if exe and os.path.exists(exe):
             try:
-                out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
+                out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=5, env=dict(os.environ, CODEX_HOME=CODEX)).stdout.strip()
                 if out:
                     return out
             except Exception:

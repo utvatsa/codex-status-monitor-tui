@@ -792,7 +792,7 @@ function App() {
   return html`
     <header class="top">
       <div class="top-inner">
-        <div class="brand"><img src="/static/favicon.svg" alt="" /><span>Codex Status</span><span class="pill" title="This page only reads Codex's data. The one thing it can change is the context window and alert levels of a single chat, saved in this tool's own settings file.">read-only data</span></div>
+        <div class="brand"><img src="/static/favicon.svg" alt="" /><span>Codex Status · ${snap.profile || "personal"}</span><span class="pill" title="This page only reads Codex's data. The one thing it can change is the context window and alert levels of a single chat, saved in this tool's own settings file.">read-only data</span></div>
         <div class="serve" title="This page is served locally by cust-codex-status">
           <span class=${`dot dot-${conn}`}></span>
           <code>${location.host}</code>

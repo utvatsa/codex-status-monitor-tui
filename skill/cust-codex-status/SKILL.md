@@ -1,19 +1,31 @@
 ---
 name: cust-codex-status
-description: Live read-only diagnostic of Codex on macOS: plan, rate limits (5-hour and weekly) and every Codex chat across the CLI, the desktop app, VS Code and JetBrains (ACP) with model, tokens, context window, subagents and an OK/AMBER/RED health badge. Use when the user runs $cust-codex-status or asks which Codex sessions, chats, tokens, agents or limits are in use, or which chat needs attention. Default view is live chats only at level 75. Flags: --level 0-100, --compact, -D everything, -A archived only, -c account, -s subagents, -v verbose, -p project, -d days, -n rows, --json.
+metadata:
+  version: "0.5.0"
+description: Live read-only diagnostic of Codex on macOS: plan, rate limits (5-hour and weekly) and every Codex chat across the CLI, the desktop app, VS Code and JetBrains (ACP) with model, tokens, context window, subagents and an OK/AMBER/RED health badge. Use when the user runs $cust-codex-status or asks which Codex sessions, chats, tokens, agents or limits are in use, or which chat needs attention. Default view is live chats only at level 75. Profiles: --profile NAME, --list-profiles. Flags: --level 0-100, --compact, -D everything, -A archived only, -c account, -s subagents, -v verbose, -p project, -d days, -n rows, --json.
 ---
 
 # $cust-codex-status: live Codex diagnostic
 
-If the arguments are `help`, `-h` or `--help`: run `~/.codex/bin/cust-codex-status --help` and show it unchanged, nothing else.
+## Select the account profile first
 
-If the first argument is `web`: run `~/.codex/bin/cust-codex-status --web --detach` plus any other arguments the user gave (for example
+The monitor works unchanged with one account. Do not create a second login or switch accounts.
+For all modes except help/version and explicit `--list-profiles`, when the user has not supplied `--profile NAME`, run
+`cust-codex-status --list-profiles --json` first. If there is one profile, use it automatically. If there are several,
+ask the user which named profile to use and wait for their selection; pass `--profile NAME` to the actual command.
+Never guess a profile based on a work project or current directory. When a user asks for both dashboards,
+start each profile explicitly, returning the independent URLs. A terminal starts a numbered selector when there are
+multiple profiles. Scripts must pass a profile explicitly rather than defaulting silently.
+
+If the arguments are `help`, `-h` or `--help`: run `cust-codex-status --help` and show it unchanged, nothing else.
+
+If the first argument is `web`: run `cust-codex-status --web --detach` plus any other arguments the user gave (for example
 `--level 95` is ignored by the server but `--port N`, `-d N`, `-n N`, `-p text` apply). It starts the local web view in the background,
 opens it in the browser and prints its URL. Show the URL as a link, say it is local and read-only and that it stops by itself about a
 minute after the last browser tab closes, and stop there (no report, no flag table). If it says the add-on is turned off, show that
 message and the command it suggests.
 
-Otherwise run `~/.codex/bin/cust-codex-status --no-tui --no-color <the user's arguments>` (the same tool is on PATH as `cust-codex-status`) and show its output unchanged, inside a code block so the panels stay aligned. It is read-only, makes no API calls and uses no model tokens itself.
+Otherwise run `cust-codex-status --no-tui --no-color <the user's arguments>` (the same tool is on PATH as `cust-codex-status`) and show its output unchanged, inside a code block so the panels stay aligned. It is read-only, makes no API calls and uses no model tokens itself.
 
 The default is level 75, "standard": health counts, rate limits and one card per live chat, with no prompt lines (that saves tokens). For more or less detail add `--level N`, for example `$cust-codex-status --level 40`.
 
@@ -21,6 +33,8 @@ Then, when no arguments were given, show this flag reference (skip it when the u
 
 | Flag | What it does |
 |---|---|
+| `--profile NAME` | select independent account root; mandatory in scripts when there are several |
+| `--list-profiles` | list profile names and ports; add `--json` for scripting |
 | (none) | level 75 "standard": live health counts, rate limits, one card per live chat (OK/AMBER/RED badge with the reason, state, context bar, stats, folder, id/pid, resume and clean commands, tips); no prompt lines |
 | `--level N` | how much to show, 0-100: 0-19 minimal (one line per chat), 20-44 compact, 45-69 lean cards, 70-89 standard (default 75), 90-100 full (prompts, subagents, archived list). Flags below add to it |
 | `--compact` | one line per live chat plus rate limits |
